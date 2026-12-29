@@ -1,0 +1,2955 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>MARKET OLYMPUS｜期待値 vs 握力 1年株トレードゲーム</title>
+<style>
+  :root {
+    --bg-deep: #060911;
+    --bg-panel: #0d1322;
+    --bg-card: #131c31;
+    --bg-elev: #1a2642;
+    --border: rgba(148, 163, 184, 0.16);
+    --text-main: #f1f5f9;
+    --text-sub: #94a3b8;
+    --text-muted: #64748b;
+    --up: #10b981;
+    --up-bg: rgba(16, 185, 129, 0.16);
+    --down: #ef4444;
+    --down-bg: rgba(239, 68, 68, 0.16);
+    --cyan: #38bdf8;
+    --orange: #fb923c;
+    --purple: #c084fc;
+    --gold: #fbbf24;
+    --zeus: #fde047;
+    --ad-h: 60px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #03050a;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #080d1a 0%, #060911 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+  }
+
+  /* =========================================================
+     フラッシュ演出オーバーレイ
+     ========================================================= */
+  .screen-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 90;
+  }
+  #shock-flash {
+    background: radial-gradient(circle, rgba(239, 68, 68, 0.18) 0%, rgba(220, 38, 38, 0.72) 100%);
+  }
+  #shock-flash.active { animation: shockFlashAnim 0.85s ease-out 1; }
+  @keyframes shockFlashAnim {
+    0% { opacity: 0; } 20% { opacity: 1; } 50% { opacity: 0.35; } 70% { opacity: 0.8; } 100% { opacity: 0; }
+  }
+
+  #rare-flash {
+    background: radial-gradient(circle, rgba(254, 240, 138, 0.85) 0%, rgba(251, 191, 36, 0.45) 55%, rgba(0, 0, 0, 0) 100%);
+  }
+  #rare-flash.active { animation: rareFlashAnim 0.9s ease-out 1; }
+  @keyframes rareFlashAnim {
+    0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; }
+  }
+
+  #mythic-flash {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(56, 189, 248, 0.55) 38%, rgba(232, 121, 249, 0.52) 72%, rgba(0, 0, 0, 0) 100%);
+  }
+  #mythic-flash.active { animation: mythicFlashAnim 1.1s ease-out 1; }
+  @keyframes mythicFlashAnim {
+    0% { opacity: 0; } 22% { opacity: 1; } 55% { opacity: 0.45; } 100% { opacity: 0; }
+  }
+
+  #zeus-flash {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(253, 224, 71, 0.65) 45%, rgba(251, 191, 36, 0) 100%);
+  }
+  #zeus-flash.active { animation: zeusFlashAnim 0.95s ease-out 1; }
+  @keyframes zeusFlashAnim {
+    0% { opacity: 0; } 15% { opacity: 1; } 40% { opacity: 0.3; } 60% { opacity: 0.9; } 100% { opacity: 0; }
+  }
+
+  /* =========================================================
+     1. ヘッダー（日付・ライブランク・予定表・速度）
+     ========================================================= */
+  .top-header {
+    flex-shrink: 0;
+    padding: 6px 10px 5px;
+    background: rgba(13, 19, 34, 0.96);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .day-box {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .day-badge {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 10px;
+    color: var(--cyan);
+  }
+
+  .live-rank-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s;
+  }
+  .live-rank-btn:active { transform: scale(0.95); }
+  .live-rank-btn.is-zeus {
+    border-color: var(--zeus);
+    background: linear-gradient(135deg, rgba(161, 98, 7, 0.55), rgba(250, 204, 21, 0.25));
+    color: #fef08a;
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.4);
+  }
+
+  .hdr-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .mini-hdr-btn {
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-hdr-btn:active { transform: scale(0.94); }
+
+  .speed-group {
+    display: flex;
+    background: #070b14;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .spd-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .spd-btn.active {
+    background: var(--cyan);
+    color: #040812;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.16);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple), var(--gold));
+    transition: width 0.2s linear;
+  }
+
+  /* =========================================================
+     2. 資産バー
+     ========================================================= */
+  .asset-bar {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    background: rgba(10, 15, 28, 0.92);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .asset-main {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .asset-lbl {
+    font-size: 9px;
+    color: var(--text-sub);
+    font-weight: 700;
+  }
+  .asset-val {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .asset-ret {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .asset-ret.up { color: var(--up); background: var(--up-bg); }
+  .asset-ret.down { color: var(--down); background: var(--down-bg); }
+
+  .cash-box {
+    text-align: right;
+    font-size: 10px;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .cash-box b {
+    color: var(--text-main);
+    font-size: 11px;
+  }
+
+  /* =========================================================
+     3. ニュース速報バー
+     ========================================================= */
+  .news-bar {
+    flex-shrink: 0;
+    min-height: 24px;
+    padding: 3px 10px;
+    background: rgba(19, 28, 49, 0.92);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    overflow: hidden;
+  }
+  .news-bar.rare-toast { background: linear-gradient(90deg, #78350f, #b45309, #78350f); border-bottom-color: var(--gold); }
+  .news-bar.mythic-toast { background: linear-gradient(90deg, #0c4a6e, #701a75, #854d0e); border-bottom-color: #e879f9; }
+  .news-bar.shock-toast { background: linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d); border-bottom-color: #fca5a5; }
+  .news-bar.event-toast { background: linear-gradient(90deg, #1e1b4b, #312e81, #1e1b4b); border-bottom-color: #818cf8; }
+
+  .news-tag {
+    font-size: 8.5px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--cyan);
+    color: #040812;
+    flex-shrink: 0;
+  }
+  .news-tag.rare { background: var(--gold); color: #040812; }
+  .news-tag.mythic { background: linear-gradient(90deg, #38bdf8, #e879f9, #fde047); color: #040812; }
+  .news-tag.shock { background: #fef08a; color: #7f1d1d; }
+  .news-tag.event { background: #818cf8; color: #fff; }
+  .news-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  /* =========================================================
+     4. 銘柄タブ
+     ========================================================= */
+  .stock-tabs {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 5px 8px;
+    background: #080d19;
+    border-bottom: 1px solid var(--border);
+  }
+  .stock-tabs.has-rare {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .stock-tab {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    min-width: 0;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .stock-tab.active {
+    background: var(--bg-elev);
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
+  .stock-tab.rare-tab {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(180, 83, 9, 0.18));
+    border-color: var(--gold);
+    animation: rarePulse 1.6s infinite;
+  }
+  .stock-tab.mythic-tab {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(232, 121, 249, 0.28), rgba(253, 224, 71, 0.22));
+    border-color: #e879f9;
+    animation: mythicPulse 1.8s linear infinite;
+  }
+  @keyframes rarePulse {
+    0%, 100% { box-shadow: 0 0 6px rgba(251, 191, 36, 0.35); }
+    50% { box-shadow: 0 0 12px rgba(251, 191, 36, 0.75); }
+  }
+  @keyframes mythicPulse {
+    0% { border-color: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.55); }
+    50% { border-color: #e879f9; box-shadow: 0 0 13px rgba(232, 121, 249, 0.75); }
+    100% { border-color: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.55); }
+  }
+
+  .sig-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--up);
+    box-shadow: 0 0 6px var(--up);
+  }
+  .tab-name {
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .tab-sub {
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .tab-sub.up { color: var(--up); }
+  .tab-sub.down { color: var(--down); }
+
+  .tab-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    min-height: 12px;
+  }
+  .tab-pill {
+    font-size: 7.5px;
+    font-weight: 900;
+    padding: 0 3px;
+    border-radius: 3px;
+    line-height: 1.3;
+  }
+  .tab-pill.pos { background: rgba(56, 189, 248, 0.25); color: #7dd3fc; }
+  .tab-pill.earn { background: rgba(251, 146, 60, 0.25); color: #fdba74; }
+  .tab-pill.earn-today { background: #ea580c; color: #fff; }
+
+  /* =========================================================
+     5. チャートエリア
+     ========================================================= */
+  .chart-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 5px 8px 4px;
+    position: relative;
+  }
+
+  .stock-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+  .stock-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .stock-name-lg {
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .stock-theme {
+    font-size: 9px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .price-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .price-now {
+    font-size: 15px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .price-chg {
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .price-chg.up { color: var(--up); }
+  .price-chg.down { color: var(--down); }
+
+  .badge-strip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 18px;
+    margin-bottom: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .badge-strip::-webkit-scrollbar { display: none; }
+
+  .tech-badge {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .tech-badge.bull { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+  .tech-badge.bear { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  .tech-badge.neutral { background: rgba(148, 163, 184, 0.14); color: var(--text-sub); }
+  .tech-badge.earn-warn { background: rgba(251, 146, 60, 0.2); border-color: rgba(251, 146, 60, 0.5); color: #fdba74; }
+
+  .canvas-wrap {
+    flex: 1;
+    min-height: 110px;
+    position: relative;
+    background: #070c17;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #chart-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .legend-overlay {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    display: flex;
+    gap: 8px;
+    font-size: 8.5px;
+    font-weight: 700;
+    pointer-events: none;
+    background: rgba(6, 9, 17, 0.55);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* フローティングテキスト */
+  #float-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 25;
+  }
+  .float-msg {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, 0);
+    font-size: 13px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(6, 9, 17, 0.88);
+    border: 1px solid currentColor;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    animation: floatUp 1.35s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); }
+    18% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+    80% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -40px) scale(0.96); }
+  }
+
+  /* RSIスリムゲージ */
+  .rsi-row {
+    flex-shrink: 0;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9.5px;
+    font-weight: 800;
+  }
+  .rsi-track {
+    flex: 1;
+    height: 7px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+  }
+  .rsi-zone-low { position: absolute; left: 0; width: 30%; height: 100%; background: rgba(16, 185, 129, 0.22); }
+  .rsi-zone-high { position: absolute; right: 0; width: 30%; height: 100%; background: rgba(239, 68, 68, 0.22); }
+  .rsi-marker {
+    position: absolute;
+    top: 0;
+    width: 4px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--cyan);
+    transform: translateX(-50%);
+    transition: left 0.2s ease;
+  }
+
+  /* =========================================================
+     6. ポジション情報 & トレード操作パネル
+     ========================================================= */
+  .trade-panel {
+    flex-shrink: 0;
+    padding: 5px 8px 6px;
+    background: rgba(13, 19, 34, 0.96);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pos-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #080d19;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 10px;
+    min-height: 26px;
+  }
+
+  .lev-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .lev-lbl {
+    font-size: 9.5px;
+    color: var(--text-sub);
+    font-weight: 700;
+  }
+  .lev-group {
+    display: flex;
+    gap: 4px;
+  }
+  .lev-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .lev-btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  .lev-btn.active.lev-high {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: var(--down);
+    color: #fecaca;
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .trade-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #fff;
+    font-weight: 900;
+    transition: transform 0.1s, opacity 0.15s;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+  .trade-btn:active { transform: scale(0.96); }
+  .trade-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .trade-btn .t-main { font-size: 12px; line-height: 1.15; }
+  .trade-btn .t-sub { font-size: 8.5px; font-weight: 700; opacity: 0.9; }
+
+  .btn-sl { background: linear-gradient(135deg, #0284c7, #0369a1); border: 1px solid rgba(56, 189, 248, 0.5); }
+  .btn-hold { background: linear-gradient(135deg, #7c3aed, #5b21b6); border: 1px solid rgba(192, 132, 252, 0.5); }
+  .btn-sell { background: linear-gradient(135deg, #059669, #047857); border: 1px solid rgba(52, 211, 153, 0.5); }
+  .btn-sell.loss { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: rgba(248, 113, 113, 0.5); }
+  .btn-nanpin { background: linear-gradient(135deg, #d97706, #92400e); border: 1px solid rgba(251, 191, 36, 0.5); }
+
+  /* =========================================================
+     7. 最下部 広告バナー固定枠（高さ60px・操作と絶対に重ならない）
+     ========================================================= */
+  #ad-banner-slot {
+    flex-shrink: 0;
+    height: var(--ad-h);
+    width: 100%;
+    background: #04070e;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .ad-placeholder {
+    width: 320px;
+    height: 50px;
+    border: 1px dashed rgba(148, 163, 184, 0.3);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* =========================================================
+     8. モーダル共通
+     ========================================================= */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    bottom: var(--ad-h);
+    background: rgba(3, 6, 14, 0.86);
+    backdrop-filter: blur(5px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-height: 100%;
+    background: linear-gradient(180deg, #111a2f 0%, #0b1120 100%);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+  }
+
+  .modal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .modal-close {
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text-main);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #040812;
+    background: linear-gradient(135deg, #38bdf8, #818cf8, #fbbf24);
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-x {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fff;
+    background: #0f172a;
+    cursor: pointer;
+  }
+
+  /* スタート画面 */
+  .brand-title {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #38bdf8, #fde047, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand-sub {
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--text-sub);
+    margin-top: -6px;
+  }
+  .best-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .best-box {
+    background: rgba(6, 9, 17, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .best-lbl { font-size: 9px; color: var(--text-sub); font-weight: 700; }
+  .best-val { font-size: 13px; font-weight: 900; color: #fff; }
+
+  .rule-box {
+    background: rgba(6, 9, 17, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #cbd5e1;
+  }
+  .rule-line { display: flex; gap: 6px; }
+
+  /* 予定表モーダル */
+  .tab-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: #060911;
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .tab-sw-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 6px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .tab-sw-btn.active {
+    background: var(--bg-elev);
+    color: #fff;
+  }
+
+  .sched-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 52dvh;
+    overflow-y: auto;
+  }
+  .sched-card {
+    background: rgba(6, 9, 17, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .sched-card:active { border-color: var(--cyan); }
+  .sched-card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .tl-bar {
+    position: relative;
+    height: 10px;
+    background: #1e293b;
+    border-radius: 99px;
+    margin: 6px 0;
+  }
+  .tl-now {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--cyan);
+    z-index: 2;
+  }
+  .tl-dot {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--orange);
+    border: 1px solid #fff;
+  }
+  .tl-dot.done-up { background: var(--up); }
+  .tl-dot.done-dn { background: var(--down); }
+  .tl-dot.macro { background: #818cf8; }
+
+  .sched-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 9px;
+  }
+  .s-chip {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .s-chip.soon { background: rgba(251, 146, 60, 0.25); color: #fdba74; }
+  .s-chip.ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+  .s-chip.ng { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+  .tl-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: rgba(6, 9, 17, 0.6);
+    border: 1px solid var(--border);
+    font-size: 10px;
+  }
+  .tl-day {
+    font-weight: 900;
+    color: var(--cyan);
+    min-width: 44px;
+  }
+  .tl-divider {
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 900;
+    color: var(--cyan);
+    padding: 3px 0;
+    border-top: 1px dashed rgba(56, 189, 248, 0.5);
+    border-bottom: 1px dashed rgba(56, 189, 248, 0.5);
+  }
+
+  /* =========================================================
+     9. ランク表 & ZEUS 4段階ラグジュアリー演出
+     ========================================================= */
+  .rank-ladder {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ladder-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(6, 9, 17, 0.6);
+    border: 1px solid var(--border);
+    font-size: 10px;
+  }
+  .ladder-row.current {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.12);
+  }
+
+  .preview-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .preview-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 5px 2px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .preview-btn.active {
+    border-color: var(--zeus);
+    background: rgba(253, 224, 71, 0.18);
+    color: #fef08a;
+  }
+
+  /* ヒーローランクステージ */
+  .hero-stage {
+    position: relative;
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 30%, rgba(30, 41, 59, 0.9), rgba(6, 9, 17, 0.98));
+    border: 1px solid var(--border);
+  }
+  .hero-stage.zeus-t1 {
+    border: 1.5px solid #fbbf24;
+    background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.25), rgba(15, 23, 42, 0.98));
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+  }
+  .hero-stage.zeus-t2 {
+    border: 1.5px solid #c084fc;
+    background: radial-gradient(circle at 50% 25%, rgba(192, 132, 252, 0.32), rgba(30, 27, 75, 0.96));
+    box-shadow: 0 0 24px rgba(192, 132, 252, 0.45);
+  }
+  .hero-stage.zeus-t2::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+    animation: sheenSweep 2.4s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes sheenSweep {
+    0% { transform: translateX(-60%); }
+    100% { transform: translateX(60%); }
+  }
+  .hero-stage.zeus-t3 {
+    border: 2px solid #38bdf8;
+    background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.32), rgba(112, 26, 117, 0.55), rgba(6, 9, 17, 0.98));
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.5), inset 0 0 20px rgba(232, 121, 249, 0.35);
+    animation: prismBorder 3s linear infinite;
+  }
+  @keyframes prismBorder {
+    0% { border-color: #38bdf8; } 50% { border-color: #e879f9; } 100% { border-color: #fde047; }
+  }
+  .hero-stage.zeus-t4 {
+    border: 2px solid #fde047;
+    background: radial-gradient(circle at 50% 35%, rgba(254, 240, 138, 0.42), rgba(180, 83, 9, 0.45) 45%, rgba(15, 23, 42, 0.98) 85%);
+    box-shadow: 0 0 36px rgba(253, 224, 71, 0.72), inset 0 0 28px rgba(254, 240, 138, 0.35);
+  }
+
+  .mandala-ring {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 170px;
+    height: 170px;
+    margin: -85px 0 0 -85px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(253, 224, 71, 0.55);
+    pointer-events: none;
+    animation: spinSlow 14s linear infinite;
+  }
+  .mandala-ring.inner {
+    width: 126px;
+    height: 126px;
+    margin: -63px 0 0 -63px;
+    border-style: dotted;
+    border-color: rgba(255, 255, 255, 0.7);
+    animation: spinRev 9s linear infinite;
+  }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  @keyframes spinRev { to { transform: rotate(-360deg); } }
+
+  .spark-particle {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #fef08a;
+    box-shadow: 0 0 8px #fde047;
+    pointer-events: none;
+    animation: sparkFloat 2.2s ease-in-out infinite;
+  }
+  @keyframes sparkFloat {
+    0%, 100% { opacity: 0.15; transform: translateY(8px) scale(0.6); }
+    50% { opacity: 1; transform: translateY(-10px) scale(1.2); }
+  }
+
+  .emblem-wrap {
+    position: relative;
+    z-index: 2;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 4px;
+  }
+  .hero-rank-name {
+    position: relative;
+    z-index: 2;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+  }
+  .hero-rank-sub {
+    position: relative;
+    z-index: 2;
+    font-size: 10.5px;
+    color: #e2e8f0;
+    margin-top: 2px;
+  }
+
+  /* リザルト分析＆リーダーボード */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .stat-card {
+    background: rgba(6, 9, 17, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .stat-card .s-k { color: var(--text-sub); font-size: 9px; }
+  .stat-card .s-v { font-size: 12.5px; font-weight: 900; margin-top: 1px; }
+
+  .lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(6, 9, 17, 0.55);
+    font-size: 10px;
+  }
+  .lb-row.me {
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid var(--cyan);
+    font-weight: 900;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 画面フラッシュ演出 -->
+  <div id="shock-flash" class="screen-flash"></div>
+  <div id="rare-flash" class="screen-flash"></div>
+  <div id="mythic-flash" class="screen-flash"></div>
+  <div id="zeus-flash" class="screen-flash"></div>
+
+  <!-- 1. 上部ヘッダー -->
+  <header class="top-header">
+    <div class="header-row">
+      <div class="day-box">
+        <span class="day-badge" id="day-text">1月 1日目</span>
+        <button class="live-rank-btn" id="btn-open-rank">🏆 MORTAL #75,000</button>
+      </div>
+      <div class="hdr-actions">
+        <button class="mini-hdr-btn" id="btn-open-sched">📅 予定表</button>
+        <div class="speed-group" id="speed-group">
+          <button class="spd-btn" data-spd="0">⏸</button>
+          <button class="spd-btn active" data-spd="1">1x</button>
+          <button class="spd-btn" data-spd="2">2x</button>
+          <button class="spd-btn" data-spd="4">4x</button>
+        </div>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </header>
+
+  <!-- 2. 資産バー -->
+  <section class="asset-bar">
+    <div class="asset-main">
+      <span class="asset-lbl">総資産</span>
+      <span class="asset-val" id="total-asset">¥1,000,000</span>
+      <span class="asset-ret up" id="total-ret">+0.0%</span>
+    </div>
+    <div class="cash-box">余力 <b id="cash-val">¥1,000,000</b></div>
+  </section>
+
+  <!-- 3. ニュースバー -->
+  <section class="news-bar" id="news-bar">
+    <span class="news-tag" id="news-tag">MARKET</span>
+    <span class="news-text" id="news-text">MARKET OLYMPUSへようこそ！1年間で資産を伸ばしZEUS(¥1億)を目指せ！</span>
+  </section>
+
+  <!-- 4. 銘柄タブ -->
+  <nav class="stock-tabs" id="stock-tabs"></nav>
+
+  <!-- 5. チャートエリア -->
+  <main class="chart-section">
+    <div class="stock-info-row">
+      <div class="stock-title-wrap">
+        <span class="stock-name-lg" id="cur-stock-name">大型安定</span>
+        <span class="stock-theme" id="cur-stock-theme">インフラ・配当</span>
+      </div>
+      <div class="price-wrap">
+        <span class="price-now" id="cur-price">¥1,000</span>
+        <span class="price-chg up" id="cur-chg">+0.0%</span>
+      </div>
+    </div>
+
+    <div class="badge-strip" id="badge-strip"></div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="chart-canvas"></canvas>
+      <div class="legend-overlay">
+        <span style="color:#38bdf8;">━ 5MA</span>
+        <span style="color:#fb923c;">━ 25MA</span>
+        <span style="color:#94a3b8;">┄ 20日高安</span>
+      </div>
+      <div id="float-layer"></div>
+    </div>
+
+    <div class="rsi-row">
+      <span style="color:var(--text-sub);">RSI(14)</span>
+      <div class="rsi-track">
+        <div class="rsi-zone-low"></div>
+        <div class="rsi-zone-high"></div>
+        <div class="rsi-marker" id="rsi-marker" style="left:50%;"></div>
+      </div>
+      <span id="rsi-val" style="min-width:34px; text-align:right;">50.0</span>
+    </div>
+  </main>
+
+  <!-- 6. トレード操作パネル -->
+  <section class="trade-panel">
+    <div class="pos-strip" id="pos-strip">
+      <span style="color:var(--text-muted);">ノーポジション（待機中）</span>
+      <span style="color:var(--text-sub);">サインを見てエントリー</span>
+    </div>
+
+    <div class="lev-row">
+      <span class="lev-lbl">信用倍率（維持率20%割れで追証）</span>
+      <div class="lev-group" id="lev-group">
+        <button class="lev-btn active" data-lev="1">現物 1x</button>
+        <button class="lev-btn" data-lev="2">信用 2x</button>
+        <button class="lev-btn" data-lev="3">信用 3x</button>
+      </div>
+    </div>
+
+    <div class="btn-grid" id="trade-btn-grid"></div>
+  </section>
+
+  <!-- 7. 最下部 広告バナー固定枠（高さ60px） -->
+  <footer id="ad-banner-slot">
+    <!-- ここに忍者AdMaxの広告タグを貼り付け -->
+    <div class="ad-placeholder">AD BANNER SLOT (320×50 / 忍者AdMax)</div>
+  </footer>
+
+  <!-- =========================================================
+       モーダル1：スタート画面
+       ========================================================= -->
+  <div class="modal-backdrop open" id="start-modal">
+    <div class="modal-card">
+      <div class="brand-title">⚡ MARKET OLYMPUS</div>
+      <div class="brand-sub">期待値稼働 vs 握力ガチホ｜1年間（240営業日）株トレード</div>
+
+      <div class="best-grid">
+        <div class="best-box">
+          <span class="best-lbl">🏆 自己ベスト資産</span>
+          <span class="best-val" id="start-best-asset">¥1,000,000</span>
+          <span style="font-size:9px; color:var(--cyan);" id="start-best-rank">MORTAL</span>
+        </div>
+        <div class="best-box">
+          <span class="best-lbl">👑 激レア銘柄発見数</span>
+          <span class="best-val" id="start-rare-cnt" style="color:var(--gold);">0 回</span>
+          <span style="font-size:9px; color:var(--text-muted);">テンバガー＆神話級百倍株</span>
+        </div>
+      </div>
+
+      <div class="rule-box">
+        <div class="rule-line"><span>🛡️</span><span><b>損切あり買い</b>：-4%自動損切り＆+6%超で利確追従。テクニカルサイン点灯時に入ると「✨ 期待値エントリー」判定！</span></div>
+        <div class="rule-line"><span>💎</span><span><b>握力ガチホ買い</b>：損切りなし＆ナンピン可。激レア<b>👑テンバガー</b>や超激レア<b>🌌神話級・百倍株</b>で1億円(ZEUS)を狙え！</span></div>
+        <div class="rule-line"><span>📅</span><span><b>年間予定表</b>：右上の「📅 予定表」で全銘柄の決算・金利発表を確認可能。</span></div>
+        <div class="rule-line"><span>🚨</span><span><b>信用2x/3x＆追証</b>：維持率20%割れで追証発動！〇〇ショックに要注意。</span></div>
+      </div>
+
+      <button class="btn-primary" id="btn-start-game">START（1年間スタート）</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       モーダル2：📅 1年間イベント予定表
+       ========================================================= -->
+  <div class="modal-backdrop" id="sched-modal">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span class="modal-title">📅 1年間イベント予定表</span>
+        <button class="modal-close" id="btn-close-sched">閉じる</button>
+      </div>
+      <div class="tab-switch">
+        <button class="tab-sw-btn active" id="sched-tab-stocks">銘柄別スケジュール</button>
+        <button class="tab-sw-btn" id="sched-tab-timeline">年間タイムライン</button>
+      </div>
+      <div class="sched-scroll" id="sched-content"></div>
+      <div style="font-size:9.5px; color:var(--text-sub); line-height:1.35;">
+        ⚠️ 「💥 〇〇ショック」「💡 大型提携」「⚠️ 公募増資」「👑 テンバガー」「🌌 神話級・百倍株」は事前予告なく発生します。
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       モーダル3：🏆 ランク表 & ZEUS演出プレビュー
+       ========================================================= -->
+  <div class="modal-backdrop" id="rank-modal">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span class="modal-title">🏆 OLYMPUS ランク表（全100,000人）</span>
+        <button class="modal-close" id="btn-close-rank">閉じる</button>
+      </div>
+      <div class="rank-ladder" id="rank-modal-ladder"></div>
+      <div style="font-size:10px; font-weight:900; color:var(--gold);">⚡ ZEUS演出プレビュー（¥1億〜 億り人限定）</div>
+      <div class="preview-btns" id="zeus-preview-btns">
+        <button class="preview-btn active" data-zno="100">No.100 雷霆</button>
+        <button class="preview-btn" data-zno="30">No.30 神威</button>
+        <button class="preview-btn" data-zno="5">No.5 至高</button>
+        <button class="preview-btn" data-zno="1">No.1 絶対神</button>
+      </div>
+      <div id="zeus-preview-stage"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       モーダル4：🚨 追証（MARGIN CALL）
+       ========================================================= -->
+  <div class="modal-backdrop" id="margin-modal">
+    <div class="modal-card" style="border-color:rgba(239,68,68,0.65);">
+      <div class="modal-hdr">
+        <span class="modal-title" style="color:#fca5a5;">🚨 追証発生（MARGIN CALL）</span>
+      </div>
+      <div id="margin-desc" style="font-size:11px; line-height:1.5; color:#e2e8f0;"></div>
+      <div class="btn-grid">
+        <button class="trade-btn btn-sl" id="btn-margin-pay">
+          <span class="t-main">💴 追証を入金</span>
+          <span class="t-sub" id="margin-pay-sub">余力から補填して耐える</span>
+        </button>
+        <button class="trade-btn btn-sell loss" id="btn-margin-cut">
+          <span class="t-main">✂️ 強制決済</span>
+          <span class="t-sub">損失確定して撤退</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       モーダル5：リザルト画面
+       ========================================================= -->
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span class="modal-title" id="res-title">🏁 1年間トレード終了</span>
+      </div>
+      <div id="res-hero-stage"></div>
+
+      <div class="stats-grid" id="res-stats"></div>
+
+      <div style="font-size:10px; font-weight:800; color:var(--text-sub);">📊 仮想100,000人リーダーボード（前後ライバル）</div>
+      <div class="lb-list" id="res-lb"></div>
+
+      <button class="btn-x" id="btn-share-x">𝕏 結果をXにポストする</button>
+      <button class="btn-primary" id="btn-retry">もう一度 1年間に挑戦</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     1. 安全ユーティリティ（Storage / 数値ガード / フォーマット）
+     ========================================================= */
+  const memStorage = {};
+  const SAVE_KEY = 'market_olympus_save_v3';
+
+  function safeLoadSave() {
+    const def = { bestAsset: 1000000, bestRankName: 'MORTAL', rareFound: 0 };
+    try {
+      const raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            bestAsset: Number.isFinite(parsed.bestAsset) ? parsed.bestAsset : def.bestAsset,
+            bestRankName: typeof parsed.bestRankName === 'string' ? parsed.bestRankName : def.bestRankName,
+            rareFound: Number.isFinite(parsed.rareFound) ? parsed.rareFound : def.rareFound
+          };
+        }
+      }
+    } catch (e) {
+      if (memStorage[SAVE_KEY]) return memStorage[SAVE_KEY];
+    }
+    return def;
+  }
+
+  function safeWriteSave(obj) {
+    memStorage[SAVE_KEY] = obj;
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(obj));
+    } catch (e) {
+      // iframe/サンドボックス制限時はメモリフォールバックのみ
+    }
+  }
+
+  function safeNum(v, fallback) {
+    return (typeof v === 'number' && Number.isFinite(v)) ? v : fallback;
+  }
+
+  function fmtYenCompact(n) {
+    const val = safeNum(n, 0);
+    const abs = Math.abs(val);
+    const sign = val < 0 ? '-' : '';
+    if (abs >= 100000000) {
+      const oku = abs / 100000000;
+      return sign + '¥' + oku.toFixed(abs >= 1000000000 ? 1 : 2) + '億';
+    }
+    if (abs >= 10000000) {
+      return sign + '¥' + Math.round(abs / 10000).toLocaleString() + '万';
+    }
+    return sign + '¥' + Math.round(abs).toLocaleString();
+  }
+
+  function fmtSigned(n) {
+    const val = safeNum(n, 0);
+    return (val >= 0 ? '+' : '-') + fmtYenCompact(Math.abs(val));
+  }
+
+  function dayToDateStr(d) {
+    const clamped = Math.max(1, Math.min(240, Math.floor(safeNum(d, 1))));
+    const m = Math.min(12, Math.floor((clamped - 1) / 20) + 1);
+    const dom = ((clamped - 1) % 20) + 1;
+    return m + '月 ' + dom + '日目';
+  }
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  /* =========================================================
+     2. 定数・銘柄マスタ・ランク定義
+     ========================================================= */
+  const TOTAL_DAYS = 240;
+  const INITIAL_CASH = 1000000;
+  const TICKS_PER_DAY = 4;
+  const SPEED_MS = { 0: 0, 1: 1000, 2: 450, 4: 180 };
+  const MACRO_DAYS = [45, 105, 165, 220];
+
+  const BASE_STOCKS = [
+    { id: 'STBL', name: '大型安定', theme: 'インフラ・高配当', basePrice: 2400, vol: 0.015, drift: 0.0005, earnDays: [48, 108, 168, 228] },
+    { id: 'GRIT', name: 'グロースIT', theme: 'SaaS・クラウド', basePrice: 1800, vol: 0.028, drift: 0.0008, earnDays: [54, 114, 174, 232] },
+    { id: 'SEMI', name: '半導体AI', theme: 'GPU・データセンター', basePrice: 3200, vol: 0.036, drift: 0.0011, earnDays: [60, 120, 180, 235] },
+    { id: 'BIOT', name: 'バイオ新興', theme: '創薬・高ボラ', basePrice: 950, vol: 0.048, drift: 0.0006, earnDays: [42, 102, 162, 222] }
+  ];
+
+  const RARE_TEMPLATES = [
+    { id: 'QAGI', name: '👑 量子AGI', news: '【激レア速報】次世代「量子AGI」が歴史的ブレイクスルー！テンバガー候補が出現！' },
+    { id: 'FUSN', name: '👑 核融合炉', news: '【激レア速報】小型核融合炉の商用化に成功！出来高爆発のテンバガー候補が出現！' },
+    { id: 'NEUR', name: '👑 脳接続AI', news: '【激レア速報】次世代ブレインAIが世界標準に！投機資金が殺到する大化け候補が出現！' }
+  ];
+
+  const MYTHIC_TEMPLATES = [
+    { id: 'SING', name: '🌌 シンギュラリティ', news: '【伝説速報】🌌 神話級・百倍株「シンギュラリティ」上場！億り人(ZEUS)チャンス到来！' },
+    { id: 'SUPR', name: '🌌 常温超伝導', news: '【伝説速報】🌌 神話級・百倍株「常温超伝導」が世界を覆す！億り人(ZEUS)チャンス到来！' },
+    { id: 'IMMO', name: '🌌 不老不死バイオ', news: '【伝説速報】🌌 神話級・百倍株「不老不死バイオ」臨床成功！億り人(ZEUS)チャンス到来！' }
+  ];
+
+  const SHOCK_NAMES = ['ブラックスワン・ショック', '金利急騰ショック', '金融システム・ショック'];
+
+  const RANK_TIERS = [
+    { id: 'ZEUS',     name: '⚡ ZEUS（億り人）',   bracket: '#100 〜 #1',          req: '¥1億円〜',     color: '#fde047' },
+    { id: 'OLYMPIAN', name: 'OLYMPIAN（神域）',   bracket: '#2,000 〜 #101',      req: '¥4,000万円〜', color: '#fbbf24' },
+    { id: 'TITAN',    name: 'TITAN（巨神）',      bracket: '#15,000 〜 #2,001',   req: '¥1,000万円〜', color: '#c084fc' },
+    { id: 'HERO',     name: 'HERO（英雄）',       bracket: '#50,000 〜 #15,001',  req: '¥200万円〜',   color: '#cbd5e1' },
+    { id: 'MORTAL',   name: 'MORTAL（凡人）',     bracket: '#100,000 〜 #50,001', req: '〜¥199万円',   color: '#cd7f32' }
+  ];
+
+  /* =========================================================
+     3. ゲーム状態
+     ========================================================= */
+  const state = {
+    running: false,
+    pausedByModal: false,
+    speed: 1,
+    leverage: 1,
+    day: 1,
+    tickInDay: 0,
+    cash: INITIAL_CASH,
+    selectedIdx: 0,
+    stocks: [],
+    rareType: 'none', // 'none' | 'tenbagger' | 'mythic'
+    rareScheduledDay: -1,
+    rareSpawned: false,
+    rareBigWin: false,
+    mythicCaught: false,
+    shockDaysSchedule: [],
+    shockActiveDays: 0,
+    shockName: '',
+    macroResults: {}, // day -> { label, pct }
+    eventHistory: [], // { day, title, type }
+    marginCallStock: null,
+    bankruptByMargin: false,
+    schedTab: 'stocks',
+    lastTs: 0,
+    accum: 0,
+    stats: {
+      sl: { pnl: 0, wins: 0, losses: 0, entries: 0, edgeEntries: 0 },
+      hold: { pnl: 0, wins: 0, losses: 0, nanpinCount: 0 },
+      grossProfit: 0,
+      grossLoss: 0,
+      marginCallCount: 0
+    }
+  };
+
+  /* =========================================================
+     4. 銘柄生成 & テクニカル指標計算
+     ========================================================= */
+  function createStock(cfg, rareTier) {
+    const isRare = rareTier === 'tenbagger';
+    const isMythic = rareTier === 'mythic';
+    const s = {
+      id: cfg.id,
+      name: cfg.name,
+      theme: cfg.theme,
+      vol: cfg.vol,
+      drift: cfg.drift,
+      isRare: isRare,
+      isMythic: isMythic,
+      earnDays: (isRare || isMythic) ? [] : cfg.earnDays.slice(),
+      earnResults: {},
+      price: cfg.basePrice,
+      prevClose: cfg.basePrice,
+      candles: [],
+      ma5: [],
+      ma25: [],
+      high20: cfg.basePrice,
+      low20: cfg.basePrice,
+      rsi14: 50,
+      badges: [],
+      hasEdgeSign: false,
+      regime: isMythic ? 'myth_surge' : (isRare ? 'tb_surge' : 'neutral'),
+      regimeDays: isMythic ? 14 : (isRare ? 12 : 0),
+      position: null
+    };
+
+    let p = cfg.basePrice;
+    for (let i = 0; i < 32; i++) {
+      const o = p;
+      const mv = (Math.random() - 0.49) * cfg.vol * 1.2;
+      const c = Math.max(20, o * (1 + mv));
+      const h = Math.max(o, c) * (1 + Math.random() * cfg.vol * 0.45);
+      const l = Math.min(o, c) * (1 - Math.random() * cfg.vol * 0.45);
+      s.candles.push({ o: o, h: h, l: l, c: c, v: 80 + Math.random() * 60, marker: null });
+      p = c;
+    }
+    if (isRare || isMythic) {
+      const last = s.candles[s.candles.length - 1];
+      last.c = last.o * (isMythic ? 1.12 : 1.07);
+      last.h = last.c * 1.03;
+      last.v = isMythic ? 520 : 340;
+      p = last.c;
+    }
+    s.price = p;
+    s.prevClose = p;
+    s.candles.push({ o: p, h: p, l: p, c: p, v: isMythic ? 400 : (isRare ? 240 : 90), marker: null });
+    recalcTech(s);
+    return s;
+  }
+
+  function recalcTech(s) {
+    const cs = s.candles;
+    const len = cs.length;
+    if (len === 0) return;
+
+    const ma5 = new Array(len).fill(null);
+    const ma25 = new Array(len).fill(null);
+    for (let i = 0; i < len; i++) {
+      if (i >= 4) {
+        let sum5 = 0;
+        for (let k = i - 4; k <= i; k++) sum5 += cs[k].c;
+        ma5[i] = sum5 / 5;
+      }
+      if (i >= 24) {
+        let sum25 = 0;
+        for (let k = i - 24; k <= i; k++) sum25 += cs[k].c;
+        ma25[i] = sum25 / 25;
+      }
+    }
+    s.ma5 = ma5;
+    s.ma25 = ma25;
+
+    // 直近20日高値・安値（当日除く直前20本）
+    const endIdx = Math.max(0, len - 2);
+    const startIdx = Math.max(0, endIdx - 19);
+    let h20 = -Infinity;
+    let l20 = Infinity;
+    for (let i = startIdx; i <= endIdx; i++) {
+      if (cs[i].h > h20) h20 = cs[i].h;
+      if (cs[i].l < l20) l20 = cs[i].l;
+    }
+    s.high20 = Number.isFinite(h20) ? h20 : s.price;
+    s.low20 = Number.isFinite(l20) ? l20 : s.price;
+
+    // RSI(14)
+    let gain = 0;
+    let loss = 0;
+    const rsiStart = Math.max(1, len - 14);
+    for (let i = rsiStart; i < len; i++) {
+      const diff = cs[i].c - cs[i - 1].c;
+      if (diff > 0) gain += diff;
+      else loss += Math.abs(diff);
+    }
+    const denom = gain + loss;
+    s.rsi14 = denom > 0 ? (gain / denom) * 100 : 50;
+
+    // テクニカルサイン判定
+    const badges = [];
+    let edge = false;
+    if (s.price > s.high20) {
+      badges.push({ text: '🔥 20日高値ブレイク', cls: 'bull' });
+      edge = true;
+    }
+    if (s.price < s.low20) {
+      badges.push({ text: '📉 直近20日最安値更新', cls: 'bear' });
+    }
+    const cur5 = ma5[len - 1];
+    const cur25 = ma25[len - 1];
+    const prev5 = len >= 2 ? ma5[len - 2] : null;
+    const prev25 = len >= 2 ? ma25[len - 2] : null;
+    if (cur5 !== null && cur25 !== null && prev5 !== null && prev25 !== null) {
+      if (prev5 <= prev25 && cur5 > cur25) {
+        badges.push({ text: '✨ ゴールデンクロス', cls: 'bull' });
+        edge = true;
+      } else if (cur5 > cur25 && s.price > cur5 && s.rsi14 < 68) {
+        badges.push({ text: '📈 上昇トレンド', cls: 'bull' });
+      }
+    }
+    if (s.rsi14 <= 30) {
+      badges.push({ text: '⚡ RSI売られすぎ', cls: 'bull' });
+      edge = true;
+    } else if (s.rsi14 >= 75) {
+      badges.push({ text: '⚠️ RSI過熱', cls: 'bear' });
+    }
+
+    // 決算カウントダウン
+    const nextEarn = getNextEarnDays(s);
+    if (nextEarn !== null && nextEarn <= 5) {
+      badges.push({ text: nextEarn === 0 ? '📊 本日決算!' : ('📊 決算あと' + nextEarn + '日'), cls: 'earn-warn' });
+    }
+
+    s.badges = badges;
+    s.hasEdgeSign = edge;
+  }
+
+  function getNextEarnDays(s) {
+    if (!s.earnDays || s.earnDays.length === 0) return null;
+    for (let i = 0; i < s.earnDays.length; i++) {
+      const diff = s.earnDays[i] - state.day;
+      if (diff >= 0) return diff;
+    }
+    return null;
+  }
+
+  /* =========================================================
+     5. 資産計算・ポジション評価・追証チェック
+     ========================================================= */
+  function getPosPnl(s) {
+    const p = s.position;
+    if (!p || p.shares <= 0) return 0;
+    return (s.price - p.avgPrice) * p.shares;
+  }
+
+  function getPosEquity(s) {
+    const p = s.position;
+    if (!p) return 0;
+    return p.margin + getPosPnl(s);
+  }
+
+  function getMaintenanceRatio(s) {
+    const p = s.position;
+    if (!p || p.leverage <= 1) return 100;
+    const notional = p.avgPrice * p.shares;
+    if (notional <= 0) return 100;
+    return (getPosEquity(s) / notional) * 100;
+  }
+
+  function getTotalAsset() {
+    let total = state.cash;
+    for (let i = 0; i < state.stocks.length; i++) {
+      total += getPosEquity(state.stocks[i]);
+    }
+    return safeNum(total, 0);
+  }
+
+  /* =========================================================
+     6. 相場シミュレーション & イベント処理
+     ========================================================= */
+  function updateRegime(s) {
+    if (s.regimeDays > 0) {
+      s.regimeDays--;
+      if (s.regimeDays === 0) {
+        if (s.isMythic) {
+          s.regime = (s.regime === 'myth_surge') ? 'myth_shake' : 'myth_surge';
+          s.regimeDays = (s.regime === 'myth_shake') ? (3 + Math.floor(Math.random() * 3)) : (11 + Math.floor(Math.random() * 7));
+        } else if (s.isRare) {
+          s.regime = (s.regime === 'tb_surge') ? 'tb_shake' : 'tb_surge';
+          s.regimeDays = (s.regime === 'tb_shake') ? (3 + Math.floor(Math.random() * 3)) : (10 + Math.floor(Math.random() * 7));
+        } else {
+          s.regime = 'neutral';
+        }
+      }
+      return;
+    }
+    if (s.isMythic) { s.regime = 'myth_surge'; s.regimeDays = 12; return; }
+    if (s.isRare) { s.regime = 'tb_surge'; s.regimeDays = 10; return; }
+    const r = Math.random();
+    if (r < 0.08) { s.regime = 'bull'; s.regimeDays = 6 + Math.floor(Math.random() * 8); }
+    else if (r < 0.14) { s.regime = 'bear'; s.regimeDays = 5 + Math.floor(Math.random() * 6); }
+  }
+
+  function stepIntradayTick() {
+    const isShock = state.shockActiveDays > 0;
+    for (let i = 0; i < state.stocks.length; i++) {
+      const s = state.stocks[i];
+      const stepVol = s.vol / Math.sqrt(TICKS_PER_DAY);
+      let drift = s.drift / TICKS_PER_DAY;
+      let vMult = 1.0;
+
+      if (isShock) {
+        drift -= 0.018;
+        vMult = 2.8;
+      } else {
+        switch (s.regime) {
+          case 'bull': drift += 0.0045; vMult = 1.3; break;
+          case 'bear': drift -= 0.0042; vMult = 1.3; break;
+          case 'tb_surge': drift += 0.019; vMult = 2.5; break;
+          case 'tb_shake': drift -= 0.022; vMult = 2.3; break;
+          case 'myth_surge': drift += 0.032; vMult = 3.4; break;
+          case 'myth_shake': drift -= 0.033; vMult = 3.1; break;
+        }
+      }
+
+      const rnd = (Math.random() + Math.random() + Math.random() - 1.5) * 1.12;
+      const mult = s.isMythic ? 1.5 : (s.isRare ? 1.35 : 1.0);
+      const nextP = s.price * (1 + drift + rnd * stepVol * mult);
+      s.price = Math.max(15, safeNum(nextP, s.price));
+
+      const cur = s.candles[s.candles.length - 1];
+      if (cur) {
+        cur.c = s.price;
+        if (s.price > cur.h) cur.h = s.price;
+        if (s.price < cur.l) cur.l = s.price;
+        cur.v += (18 + Math.random() * 22) * vMult;
+      }
+
+      checkAutoSLAndMargin(s);
+    }
+
+    recalcTech(state.stocks[state.selectedIdx]);
+    if (getTotalAsset() <= 0) {
+      state.bankruptByMargin = true;
+      finishGame(true);
+    }
+  }
+
+  function advanceNewDay() {
+    state.day++;
+    if (state.day > TOTAL_DAYS) {
+      finishGame(false);
+      return;
+    }
+
+    // ショック継続管理
+    if (state.shockActiveDays > 0) {
+      state.shockActiveDays--;
+      if (state.shockActiveDays === 0) {
+        setNews('MARKET', '', '', 'パニック売りが一服。市場は落ち着きを取り戻しつつあります。');
+      }
+    }
+
+    // ショック発生判定
+    if (state.shockDaysSchedule.indexOf(state.day) !== -1) {
+      state.shockActiveDays = 3 + Math.floor(Math.random() * 3);
+      state.shockName = SHOCK_NAMES[Math.floor(Math.random() * SHOCK_NAMES.length)];
+      triggerFlash('shock-flash');
+      setNews('💥 ショック', 'shock', 'shock-toast', '【緊急】' + state.shockName + '発生！全銘柄でパニック売り！');
+      state.eventHistory.push({ day: state.day, type: 'shock', title: '💥 ' + state.shockName + '発生' });
+      spawnFloat('💥 ' + state.shockName + '！', '#ef4444');
+    }
+
+    // 激レア銘柄登場
+    if (!state.rareSpawned && state.rareType !== 'none' && state.day === state.rareScheduledDay) {
+      spawnRareStock();
+    }
+
+    // 全体金利発表
+    if (MACRO_DAYS.indexOf(state.day) !== -1) {
+      const dove = Math.random() < 0.58;
+      const pct = dove ? (0.025 + Math.random() * 0.02) : -(0.025 + Math.random() * 0.025);
+      state.macroResults[state.day] = { label: dove ? 'ハト派(株高)' : 'タカ派(株安)', pct: pct };
+      for (let i = 0; i < state.stocks.length; i++) {
+        state.stocks[i].price = Math.max(15, state.stocks[i].price * (1 + pct));
+      }
+      const msg = dove ? '🏦 金利発表：利下げ示唆（ハト派）で市場全体が上昇！' : '🏦 金利発表：利上げ警戒（タカ派）で市場全体が下落！';
+      setNews('🏦 金利', 'event', 'event-toast', msg);
+      state.eventHistory.push({ day: state.day, type: 'macro', title: msg });
+    }
+
+    // 各銘柄の新規ローソク足生成 & 決算・突発イベント
+    for (let i = 0; i < state.stocks.length; i++) {
+      const s = state.stocks[i];
+      updateRegime(s);
+      s.prevClose = s.price;
+      let openPrice = s.price;
+      let marker = null;
+
+      // 決算当日
+      if (s.earnDays.indexOf(state.day) !== -1) {
+        const good = Math.random() < 0.56;
+        const pct = good ? (0.07 + Math.random() * 0.09) : -(0.07 + Math.random() * 0.09);
+        openPrice = Math.max(15, s.price * (1 + pct));
+        s.price = openPrice;
+        marker = good ? 'good' : 'bad';
+        s.earnResults[state.day] = { pct: pct, good: good };
+        const txt = '📊 ' + s.name + ' 決算：' + (good ? '好決算！' : '悪決算…') + ' (' + (pct >= 0 ? '+' : '') + (pct * 100).toFixed(1) + '%)';
+        setNews('📊 決算', 'event', 'event-toast', txt);
+        state.eventHistory.push({ day: state.day, type: 'earn', title: txt });
+      } else if (!s.isRare && !s.isMythic && Math.random() < 0.008) {
+        // 突発イベント（大型提携 / 公募増資）
+        const good = Math.random() < 0.55;
+        const pct = good ? (0.08 + Math.random() * 0.06) : -(0.08 + Math.random() * 0.06);
+        openPrice = Math.max(15, s.price * (1 + pct));
+        s.price = openPrice;
+        const txt = good ? ('💡 ' + s.name + ' 大型提携を発表！株価急騰') : ('⚠️ ' + s.name + ' 公募増資を発表…希薄化懸念で急落');
+        setNews(good ? '💡 提携' : '⚠️ 増資', 'event', 'event-toast', txt);
+        state.eventHistory.push({ day: state.day, type: 'surprise', title: txt });
+      }
+
+      s.candles.push({
+        o: openPrice,
+        h: openPrice,
+        l: openPrice,
+        c: openPrice,
+        v: 40 + Math.random() * 40,
+        marker: marker
+      });
+      if (s.candles.length > 75) s.candles.shift();
+      recalcTech(s);
+      checkAutoSLAndMargin(s);
+    }
+  }
+
+  function spawnRareStock() {
+    state.rareSpawned = true;
+    const isMythic = state.rareType === 'mythic';
+    const list = isMythic ? MYTHIC_TEMPLATES : RARE_TEMPLATES;
+    const tpl = list[Math.floor(Math.random() * list.length)];
+    const rare = createStock({
+      id: tpl.id,
+      name: tpl.name,
+      theme: isMythic ? '超激レア・神話級百倍株' : '激レア・テンバガー候補',
+      basePrice: isMythic ? 420 : 300,
+      vol: isMythic ? 0.048 : 0.043,
+      drift: isMythic ? 0.015 : 0.009,
+      earnDays: []
+    }, isMythic ? 'mythic' : 'tenbagger');
+
+    state.stocks.push(rare);
+    const save = safeLoadSave();
+    save.rareFound = (save.rareFound || 0) + 1;
+    safeWriteSave(save);
+
+    state.eventHistory.push({
+      day: state.day,
+      type: 'rare',
+      title: isMythic ? ('🌌 神話級・百倍株「' + rare.name + '」上場！') : ('👑 テンバガー候補「' + rare.name + '」出現！')
+    });
+
+    buildTabs();
+    if (isMythic) {
+      triggerFlash('mythic-flash');
+      setNews('🌌 神話級', 'mythic', 'mythic-toast', tpl.news);
+      spawnFloat('🌌 神話級・百倍株 上場！', '#e879f9');
+    } else {
+      triggerFlash('rare-flash');
+      setNews('👑 激レア', 'rare', 'rare-toast', tpl.news);
+      spawnFloat('👑 テンバガー候補 出現！', '#fbbf24');
+    }
+  }
+
+  function checkAutoSLAndMargin(s) {
+    const p = s.position;
+    if (!p) return;
+
+    // 損切ありモードの自動SL＆トレーリングストップ
+    if (p.mode === 'sl') {
+      if (s.price > p.highPrice) {
+        p.highPrice = s.price;
+        if (p.highPrice >= p.avgPrice * 1.06) {
+          const trail = p.highPrice * 0.96;
+          if (trail > p.slPrice) p.slPrice = trail;
+        }
+      }
+      if (s.price <= p.slPrice) {
+        const isProfit = s.price >= p.avgPrice;
+        closePosition(s, isProfit ? '🎯 利確追従で決済！' : '🛡️ 自動損切り発動');
+        return;
+      }
+    }
+
+    // 信用取引の追証チェック（維持率20%未満）
+    if (p.leverage > 1 && !state.marginCallStock) {
+      const ratio = getMaintenanceRatio(s);
+      if (ratio < 20) {
+        triggerMarginCall(s, ratio);
+      }
+    }
+  }
+
+  /* =========================================================
+     7. トレード操作（買い・ナンピン・決済・追証）
+     ========================================================= */
+  function buyStock(mode) {
+    if (!state.running || state.pausedByModal) return;
+    const s = state.stocks[state.selectedIdx];
+    if (!s || s.price <= 0) return;
+
+    const existing = s.position;
+    // ナンピン（ガチホ保有中）
+    if (existing) {
+      if (existing.mode !== 'hold') return;
+      const addMargin = Math.floor(state.cash * 0.5);
+      if (addMargin < 50000) {
+        spawnFloat('余力不足です', '#f87171');
+        return;
+      }
+      const addShares = (addMargin * existing.leverage) / s.price;
+      const totalShares = existing.shares + addShares;
+      existing.avgPrice = ((existing.avgPrice * existing.shares) + (s.price * addShares)) / totalShares;
+      existing.shares = totalShares;
+      existing.margin += addMargin;
+      state.cash -= addMargin;
+      state.stats.hold.nanpinCount++;
+      spawnFloat('🔥 ナンピン買い増し！', '#fbbf24');
+      renderButtons();
+      updateUI();
+      drawChart();
+      return;
+    }
+
+    // 新規エントリー
+    const investMargin = Math.floor(state.cash * 0.6);
+    if (investMargin < 50000) {
+      spawnFloat('余力不足です', '#f87171');
+      return;
+    }
+    const lev = state.leverage;
+    const shares = (investMargin * lev) / s.price;
+    state.cash -= investMargin;
+
+    s.position = {
+      mode: mode,
+      leverage: lev,
+      margin: investMargin,
+      shares: shares,
+      avgPrice: s.price,
+      highPrice: s.price,
+      slPrice: mode === 'sl' ? s.price * 0.96 : null
+    };
+
+    if (mode === 'sl') {
+      state.stats.sl.entries++;
+      if (s.hasEdgeSign) {
+        state.stats.sl.edgeEntries++;
+        spawnFloat('✨ 期待値エントリー！', '#38bdf8');
+      } else {
+        spawnFloat('🛡️ 損切あり買い', '#7dd3fc');
+      }
+    } else {
+      spawnFloat('💎 握力ガチホ買い！', '#c084fc');
+    }
+
+    renderButtons();
+    updateUI();
+    drawChart();
+  }
+
+  function closePosition(s, customMsg) {
+    const p = s.position;
+    if (!p) return;
+    const pnl = getPosPnl(s);
+    const returned = p.margin + pnl;
+    state.cash += returned;
+
+    const bucket = p.mode === 'sl' ? state.stats.sl : state.stats.hold;
+    bucket.pnl += pnl;
+    if (pnl >= 0) {
+      bucket.wins++;
+      state.stats.grossProfit += pnl;
+    } else {
+      bucket.losses++;
+      state.stats.grossLoss += Math.abs(pnl);
+    }
+
+    if (s.isRare && pnl >= 2000000) state.rareBigWin = true;
+    if (s.isMythic && pnl >= 20000000) state.mythicCaught = true;
+
+    s.position = null;
+    const label = customMsg || (pnl >= 0 ? '💰 利確決済 ' + fmtSigned(pnl) : '✂️ 損切り決済 ' + fmtSigned(pnl));
+    spawnFloat(label, pnl >= 0 ? '#10b981' : '#ef4444');
+
+    renderButtons();
+    updateUI();
+    drawChart();
+  }
+
+  function triggerMarginCall(s, ratio) {
+    state.marginCallStock = s;
+    state.pausedByModal = true;
+    state.stats.marginCallCount++;
+
+    const p = s.position;
+    const notional = p.avgPrice * p.shares;
+    const needed = Math.max(50000, Math.ceil(notional * 0.28 - getPosEquity(s)));
+    const canPay = state.cash >= needed;
+
+    const desc = $('margin-desc');
+    const payBtn = $('btn-margin-pay');
+    const paySub = $('margin-pay-sub');
+
+    if (desc) {
+      desc.innerHTML =
+        '<b>' + s.name + '</b>（信用' + p.leverage + 'x）の維持率が <b style="color:#f87171;">' + ratio.toFixed(1) + '%</b> に低下しました！<br>' +
+        '現在の含み損益：<b style="color:#f87171;">' + fmtSigned(getPosPnl(s)) + '</b><br>' +
+        '必要追証額：<b>' + fmtYenCompact(needed) + '</b>（現金余力：' + fmtYenCompact(state.cash) + '）';
+    }
+    if (payBtn) {
+      payBtn.disabled = !canPay;
+      payBtn.dataset.needed = String(needed);
+    }
+    if (paySub) {
+      paySub.textContent = canPay ? (fmtYenCompact(needed) + ' を補填して耐える') : '余力不足（強制決済のみ）';
+    }
+
+    const modal = $('margin-modal');
+    if (modal) modal.classList.add('open');
+  }
+
+  /* =========================================================
+     8. ランク評価 & SVGエンブレム & ZEUS演出
+     ========================================================= */
+  function evaluateRank(asset, isBankrupt) {
+    const val = safeNum(asset, 0);
+    const TOTAL = 100000;
+    let tier = 'MORTAL', jp = '凡人', color = '#cd7f32', rank = 99900, zeusNo = null;
+
+    if (isBankrupt || val < 2000000) {
+      tier = 'MORTAL'; jp = '凡人'; color = '#cd7f32';
+      rank = Math.round(99800 - Math.max(0, Math.min(1, val / 2000000)) * 49799);
+    } else if (val < 10000000) {
+      tier = 'HERO'; jp = '英雄'; color = '#cbd5e1';
+      rank = Math.round(50000 - ((val - 2000000) / 8000000) * 34999);
+    } else if (val < 40000000) {
+      tier = 'TITAN'; jp = '巨神'; color = '#c084fc';
+      rank = Math.round(15000 - ((val - 10000000) / 30000000) * 12999);
+    } else if (val < 100000000) {
+      tier = 'OLYMPIAN'; jp = '神域'; color = '#fbbf24';
+      rank = Math.round(2000 - ((val - 40000000) / 60000000) * 1899);
+    } else {
+      tier = 'ZEUS'; jp = '億り人'; color = '#fde047';
+      if (val >= 1500000000) {
+        zeusNo = 1;
+      } else if (val >= 600000000) {
+        zeusNo = Math.max(2, Math.round(10 - ((val - 600000000) / 900000000) * 8));
+      } else if (val >= 250000000) {
+        zeusNo = Math.max(11, Math.round(50 - ((val - 250000000) / 350000000) * 39));
+      } else {
+        zeusNo = Math.max(51, Math.round(100 - ((val - 100000000) / 150000000) * 49));
+      }
+      rank = zeusNo;
+    }
+
+    const shortLabel = zeusNo ? ('⚡ZEUS No.' + zeusNo) : (tier + ' #' + rank.toLocaleString());
+    const fullName = (isBankrupt && state.bankruptByMargin)
+      ? '💀 追証破産・退場'
+      : (zeusNo ? ('⚡ ZEUS No.' + zeusNo) : (tier + '（' + jp + '） #' + rank.toLocaleString()));
+    const topPct = Math.max(0.01, (rank / TOTAL) * 100).toFixed(2);
+    return { tier: tier, jp: jp, color: isBankrupt ? '#ef4444' : color, rank: rank, zeusNo: zeusNo, shortLabel: shortLabel, fullName: fullName, topPct: topPct };
+  }
+
+  function getRankSVG(tier, zeusNo) {
+    if (tier === 'ZEUS') {
+      const accent = zeusNo === 1 ? '#ffffff' : (zeusNo <= 10 ? '#38bdf8' : (zeusNo <= 50 ? '#c084fc' : '#fbbf24'));
+      return '<svg viewBox="0 0 80 80" width="68" height="68">' +
+        '<defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="' + accent + '"/></linearGradient></defs>' +
+        '<polygon points="40,4 72,22 72,58 40,76 8,58 8,22" fill="rgba(15,23,42,0.9)" stroke="url(#zg)" stroke-width="3.5"/>' +
+        '<polygon points="44,14 24,44 39,44 35,66 56,36 41,36" fill="url(#zg)"/>' +
+        '</svg>';
+    }
+    const colors = { OLYMPIAN: '#fbbf24', TITAN: '#c084fc', HERO: '#cbd5e1', MORTAL: '#cd7f32' };
+    const c = colors[tier] || '#94a3b8';
+    return '<svg viewBox="0 0 80 80" width="64" height="64">' +
+      '<polygon points="40,6 70,23 70,57 40,74 10,57 10,23" fill="rgba(15,23,42,0.9)" stroke="' + c + '" stroke-width="3"/>' +
+      '<circle cx="40" cy="40" r="16" fill="none" stroke="' + c + '" stroke-width="2.5"/>' +
+      '<polygon points="40,26 44,36 55,36 46,43 49,54 40,47 31,54 34,43 25,36 36,36" fill="' + c + '"/>' +
+      '</svg>';
+  }
+
+  function renderHeroStage(container, rankInfo, asset) {
+    if (!container) return;
+    let stageCls = 'hero-stage';
+    let extraFx = '';
+    let tierSub = '全100,000人中 ' + rankInfo.rank.toLocaleString() + '位（上位 ' + rankInfo.topPct + '%）';
+
+    if (rankInfo.tier === 'ZEUS' && rankInfo.zeusNo) {
+      const z = rankInfo.zeusNo;
+      if (z === 1) {
+        stageCls += ' zeus-t4';
+        tierSub = '【絶対神】全100,000人の頂点・億り人王';
+        extraFx = '<div class="mandala-ring"></div><div class="mandala-ring inner"></div>' +
+          '<span class="spark-particle" style="left:16%;top:24%;animation-delay:0s;"></span>' +
+          '<span class="spark-particle" style="left:82%;top:22%;animation-delay:0.5s;"></span>' +
+          '<span class="spark-particle" style="left:22%;top:74%;animation-delay:1.1s;"></span>' +
+          '<span class="spark-particle" style="left:78%;top:72%;animation-delay:1.6s;"></span>';
+      } else if (z <= 10) {
+        stageCls += ' zeus-t3';
+        tierSub = '【至高】プリズム神域（上位10名）';
+      } else if (z <= 50) {
+        stageCls += ' zeus-t2';
+        tierSub = '【神威】ロイヤルプラズマ（上位50名）';
+      } else {
+        stageCls += ' zeus-t1';
+        tierSub = '【雷霆】億り人・上位100名到達';
+      }
+    }
+
+    container.innerHTML =
+      '<div class="' + stageCls + '">' +
+        extraFx +
+        '<div class="emblem-wrap">' + getRankSVG(rankInfo.tier, rankInfo.zeusNo) + '</div>' +
+        '<div class="hero-rank-name" style="color:' + rankInfo.color + ';">' + rankInfo.fullName + '</div>' +
+        '<div class="hero-rank-sub">' + tierSub + '</div>' +
+        '<div style="position:relative;z-index:2;margin-top:6px;font-size:16px;font-weight:900;color:#fff;">' + fmtYenCompact(asset) + '</div>' +
+      '</div>';
+  }
+
+  /* =========================================================
+     9. Canvas チャート描画（devicePixelRatio & 0サイズガード）
+     ========================================================= */
+  function drawChart() {
+    const canvas = $('chart-canvas');
+    const wrap = $('canvas-wrap');
+    if (!canvas || !wrap) return;
+
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    if (w <= 0 || h <= 0) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const s = state.stocks[state.selectedIdx];
+    if (!s || s.candles.length === 0) return;
+
+    const cs = s.candles;
+    const visCount = Math.min(cs.length, 46);
+    const startIdx = cs.length - visCount;
+    const padL = 6, padR = 46, padT = 20, padB = 18;
+    const chartW = Math.max(10, w - padL - padR);
+    const chartH = Math.max(20, h - padT - padB);
+    const volH = chartH * 0.18;
+    const priceH = chartH - volH - 4;
+
+    let minP = Infinity, maxP = -Infinity, maxV = 1;
+    for (let i = startIdx; i < cs.length; i++) {
+      if (cs[i].l < minP) minP = cs[i].l;
+      if (cs[i].h > maxP) maxP = cs[i].h;
+      if (cs[i].v > maxV) maxV = cs[i].v;
+    }
+    if (s.position) {
+      if (s.position.avgPrice < minP) minP = s.position.avgPrice;
+      if (s.position.avgPrice > maxP) maxP = s.position.avgPrice;
+      if (s.position.slPrice && s.position.slPrice < minP) minP = s.position.slPrice;
+    }
+    if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) {
+      minP = s.price * 0.95;
+      maxP = s.price * 1.05;
+    }
+    const marginP = (maxP - minP) * 0.1;
+    minP -= marginP;
+    maxP += marginP;
+    const spanP = Math.max(0.01, maxP - minP);
+
+    const yOf = function (p) { return padT + (1 - (p - minP) / spanP) * priceH; };
+    const stepX = chartW / Math.max(1, visCount);
+    const candleW = Math.max(2, stepX * 0.62);
+
+    // 水平グリッド & 価格目盛り
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px sans-serif';
+    for (let g = 0; g <= 3; g++) {
+      const yy = padT + (priceH / 3) * g;
+      const pv = maxP - (spanP / 3) * g;
+      ctx.beginPath();
+      ctx.moveTo(padL, yy);
+      ctx.lineTo(w - padR, yy);
+      ctx.stroke();
+      ctx.fillText('¥' + Math.round(pv).toLocaleString(), w - padR + 3, yy + 3);
+    }
+
+    // 直近20日高値・安値ライン
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    const yH20 = yOf(s.high20);
+    const yL20 = yOf(s.low20);
+    ctx.beginPath(); ctx.moveTo(padL, yH20); ctx.lineTo(w - padR, yH20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, yL20); ctx.lineTo(w - padR, yL20); ctx.stroke();
+    ctx.restore();
+
+    // 出来高 & ローソク足
+    for (let i = startIdx; i < cs.length; i++) {
+      const c = cs[i];
+      const idx = i - startIdx;
+      const cx = padL + idx * stepX + stepX * 0.5;
+      const isUp = c.c >= c.o;
+      const col = isUp ? '#10b981' : '#ef4444';
+
+      // 出来高バー
+      const vh = (c.v / maxV) * volH;
+      ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.28)' : 'rgba(239, 68, 68, 0.28)';
+      ctx.fillRect(cx - candleW / 2, padT + chartH - vh, candleW, vh);
+
+      // ヒゲ
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, yOf(c.h));
+      ctx.lineTo(cx, yOf(c.l));
+      ctx.stroke();
+
+      // 実体
+      const yO = yOf(c.o);
+      const yC = yOf(c.c);
+      const bodyTop = Math.min(yO, yC);
+      const bodyH = Math.max(1.5, Math.abs(yC - yO));
+      ctx.fillStyle = col;
+      ctx.fillRect(cx - candleW / 2, bodyTop, candleW, bodyH);
+
+      // 決算マーカー
+      if (c.marker) {
+        ctx.fillStyle = c.marker === 'good' ? '#10b981' : '#ef4444';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(c.marker === 'good' ? '📊好' : '📊悪', cx - 10, Math.max(12, yOf(c.h) - 4));
+      }
+    }
+
+    // 移動平均線（5MA / 25MA）
+    function drawMA(arr, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      let started = false;
+      for (let i = startIdx; i < cs.length; i++) {
+        const val = arr[i];
+        if (val === null || !Number.isFinite(val)) continue;
+        const cx = padL + (i - startIdx) * stepX + stepX * 0.5;
+        const cy = yOf(val);
+        if (!started) { ctx.moveTo(cx, cy); started = true; }
+        else ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+    drawMA(s.ma5, '#38bdf8');
+    drawMA(s.ma25, '#fb923c');
+
+    // ポジション平均取得単価 & 自動SLライン
+    if (s.position) {
+      const yAvg = yOf(s.position.avgPrice);
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 2]);
+      ctx.beginPath(); ctx.moveTo(padL, yAvg); ctx.lineTo(w - padR, yAvg); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 8.5px sans-serif';
+      ctx.fillText('平均', padL + 2, yAvg - 3);
+
+      if (s.position.slPrice) {
+        const ySl = yOf(s.position.slPrice);
+        ctx.strokeStyle = '#f87171';
+        ctx.beginPath(); ctx.moveTo(padL, ySl); ctx.lineTo(w - padR, ySl); ctx.stroke();
+        ctx.fillStyle = '#f87171';
+        ctx.fillText('SL', padL + 2, ySl - 3);
+      }
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================
+     10. UI更新・モーダル描画
+     ========================================================= */
+  function triggerFlash(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove('active');
+    void el.offsetWidth;
+    el.classList.add('active');
+  }
+
+  function setNews(tagText, tagCls, barCls, text) {
+    const bar = $('news-bar');
+    const tag = $('news-tag');
+    const txt = $('news-text');
+    if (bar) bar.className = 'news-bar' + (barCls ? ' ' + barCls : '');
+    if (tag) { tag.className = 'news-tag' + (tagCls ? ' ' + tagCls : ''); tag.textContent = tagText; }
+    if (txt) txt.textContent = text;
+  }
+
+  function spawnFloat(msg, color) {
+    const layer = $('float-layer');
+    if (!layer) return;
+    const div = document.createElement('div');
+    div.className = 'float-msg';
+    div.style.color = color || '#fff';
+    div.textContent = msg;
+    layer.appendChild(div);
+    setTimeout(function () {
+      if (div.parentNode) div.parentNode.removeChild(div);
+    }, 1400);
+  }
+
+  function buildTabs() {
+    const nav = $('stock-tabs');
+    if (!nav) return;
+    nav.classList.toggle('has-rare', state.stocks.length >= 5);
+    nav.innerHTML = '';
+
+    state.stocks.forEach(function (s, idx) {
+      const btn = document.createElement('div');
+      btn.className = 'stock-tab' +
+        (idx === state.selectedIdx ? ' active' : '') +
+        (s.isMythic ? ' mythic-tab' : (s.isRare ? ' rare-tab' : ''));
+      btn.innerHTML =
+        '<span class="sig-dot" id="tab-sig-' + idx + '" style="display:none;"></span>' +
+        '<div class="tab-name">' + s.name + '</div>' +
+        '<div class="tab-sub" id="tab-chg-' + idx + '">+0.0%</div>' +
+        '<div class="tab-badges">' +
+          '<span class="tab-pill pos" id="tab-pos-' + idx + '" style="display:none;"></span>' +
+          '<span class="tab-pill earn" id="tab-earn-' + idx + '" style="display:none;"></span>' +
+        '</div>';
+      btn.addEventListener('click', function () {
+        state.selectedIdx = idx;
+        updateTabActive();
+        renderButtons();
+        updateUI();
+        drawChart();
+      });
+      nav.appendChild(btn);
+    });
+  }
+
+  function updateTabActive() {
+    const tabs = document.querySelectorAll('#stock-tabs .stock-tab');
+    tabs.forEach(function (el, i) {
+      el.classList.toggle('active', i === state.selectedIdx);
+    });
+  }
+
+  function renderButtons() {
+    const grid = $('trade-btn-grid');
+    if (!grid) return;
+    const s = state.stocks[state.selectedIdx];
+    if (!s) return;
+
+    grid.innerHTML = '';
+    if (!s.position) {
+      const b1 = document.createElement('button');
+      b1.className = 'trade-btn btn-sl';
+      b1.innerHTML = '<span class="t-main">🛡️ 損切あり買い</span><span class="t-sub">-4%自動SL / +6%利確追従</span>';
+      b1.addEventListener('click', function () { buyStock('sl'); });
+
+      const b2 = document.createElement('button');
+      b2.className = 'trade-btn btn-hold';
+      b2.innerHTML = '<span class="t-main">💎 握力ガチホ買い</span><span class="t-sub">損切なし / ナンピン可</span>';
+      b2.addEventListener('click', function () { buyStock('hold'); });
+
+      grid.appendChild(b1);
+      grid.appendChild(b2);
+    } else {
+      const pnl = getPosPnl(s);
+      const bSell = document.createElement('button');
+      bSell.className = 'trade-btn btn-sell' + (pnl < 0 ? ' loss' : '');
+      bSell.id = 'btn-live-sell';
+      bSell.innerHTML = '<span class="t-main">💰 全決済</span><span class="t-sub" id="btn-sell-pnl">' + fmtSigned(pnl) + '</span>';
+      bSell.addEventListener('click', function () { closePosition(s); });
+
+      if (s.position.mode === 'hold') {
+        const bNan = document.createElement('button');
+        bNan.className = 'trade-btn btn-nanpin';
+        bNan.innerHTML = '<span class="t-main">🔥 ナンピン追加</span><span class="t-sub">余力の50%で買い増し</span>';
+        bNan.addEventListener('click', function () { buyStock('hold'); });
+        grid.appendChild(bSell);
+        grid.appendChild(bNan);
+      } else {
+        bSell.style.gridColumn = 'span 2';
+        grid.appendChild(bSell);
+      }
+    }
+  }
+
+  function updateUI() {
+    const dayEl = $('day-text');
+    if (dayEl) dayEl.textContent = dayToDateStr(state.day);
+    const prog = $('progress-fill');
+    if (prog) prog.style.width = ((state.day / TOTAL_DAYS) * 100).toFixed(1) + '%';
+
+    const tot = getTotalAsset();
+    const ret = ((tot - INITIAL_CASH) / INITIAL_CASH) * 100;
+    const totEl = $('total-asset');
+    if (totEl) totEl.textContent = fmtYenCompact(tot);
+    const retEl = $('total-ret');
+    if (retEl) {
+      retEl.textContent = (ret >= 0 ? '+' : '') + ret.toFixed(1) + '%';
+      retEl.className = 'asset-ret ' + (ret >= 0 ? 'up' : 'down');
+    }
+    const cashEl = $('cash-val');
+    if (cashEl) cashEl.textContent = fmtYenCompact(state.cash);
+
+    // ライブランク更新
+    const liveRank = evaluateRank(tot, false);
+    const rankBtn = $('btn-open-rank');
+    if (rankBtn) {
+      rankBtn.textContent = '🏆 ' + liveRank.shortLabel;
+      rankBtn.classList.toggle('is-zeus', liveRank.tier === 'ZEUS');
+    }
+
+    // 各タブ更新
+    state.stocks.forEach(function (st, idx) {
+      const chg = st.prevClose > 0 ? ((st.price - st.prevClose) / st.prevClose) * 100 : 0;
+      const chgEl = $('tab-chg-' + idx);
+      if (chgEl) {
+        chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%';
+        chgEl.className = 'tab-sub ' + (chg >= 0 ? 'up' : 'down');
+      }
+      const sigEl = $('tab-sig-' + idx);
+      if (sigEl) sigEl.style.display = st.hasEdgeSign ? 'block' : 'none';
+
+      const posEl = $('tab-pos-' + idx);
+      if (posEl) {
+        if (st.position) {
+          posEl.style.display = 'inline';
+          posEl.textContent = (st.position.mode === 'sl' ? 'SL' : '💎') + (st.position.leverage > 1 ? st.position.leverage + 'x' : '');
+        } else {
+          posEl.style.display = 'none';
+        }
+      }
+
+      const earnEl = $('tab-earn-' + idx);
+      if (earnEl) {
+        const dEarn = getNextEarnDays(st);
+        if (dEarn !== null && dEarn <= 5) {
+          earnEl.style.display = 'inline';
+          earnEl.className = 'tab-pill ' + (dEarn === 0 ? 'earn-today' : 'earn');
+          earnEl.textContent = dEarn === 0 ? '📊本日!' : ('📊あと' + dEarn + '日');
+        } else {
+          earnEl.style.display = 'none';
+        }
+      }
+    });
+
+    // 選択中銘柄の情報
+    const s = state.stocks[state.selectedIdx];
+    if (!s) return;
+    const nm = $('cur-stock-name');
+    if (nm) nm.textContent = s.name;
+    const th = $('cur-stock-theme');
+    if (th) th.textContent = s.theme;
+    const pr = $('cur-price');
+    if (pr) pr.textContent = '¥' + Math.round(s.price).toLocaleString();
+    const curChg = s.prevClose > 0 ? ((s.price - s.prevClose) / s.prevClose) * 100 : 0;
+    const chgE = $('cur-chg');
+    if (chgE) {
+      chgE.textContent = (curChg >= 0 ? '+' : '') + curChg.toFixed(1) + '%';
+      chgE.className = 'price-chg ' + (curChg >= 0 ? 'up' : 'down');
+    }
+
+    // テクニカルバッジ
+    const strip = $('badge-strip');
+    if (strip) {
+      if (s.badges.length === 0) {
+        strip.innerHTML = '<span class="tech-badge neutral">シグナル待機中</span>';
+      } else {
+        strip.innerHTML = s.badges.map(function (b) {
+          return '<span class="tech-badge ' + b.cls + '">' + b.text + '</span>';
+        }).join('');
+      }
+    }
+
+    // RSI
+    const rsi = Math.max(0, Math.min(100, safeNum(s.rsi14, 50)));
+    const rsiM = $('rsi-marker');
+    const rsiV = $('rsi-val');
+    if (rsiM) {
+      rsiM.style.left = rsi.toFixed(1) + '%';
+      rsiM.style.background = rsi <= 30 ? '#10b981' : (rsi >= 70 ? '#ef4444' : '#38bdf8');
+    }
+    if (rsiV) {
+      rsiV.textContent = rsi.toFixed(1);
+      rsiV.style.color = rsi <= 30 ? '#6ee7b7' : (rsi >= 70 ? '#fca5a5' : '#e2e8f0');
+    }
+
+    // ポジションバー & 決済ボタンリアルタイム更新
+    const pStrip = $('pos-strip');
+    if (pStrip) {
+      if (!s.position) {
+        pStrip.innerHTML = '<span style="color:var(--text-muted);">ノーポジション（待機中）</span><span style="color:var(--text-sub);">サインを見てエントリー</span>';
+      } else {
+        const pnl = getPosPnl(s);
+        const pct = s.position.margin > 0 ? (pnl / s.position.margin) * 100 : 0;
+        const col = pnl >= 0 ? '#10b981' : '#ef4444';
+        const mInfo = s.position.leverage > 1 ? (' | 維持率 ' + getMaintenanceRatio(s).toFixed(0) + '%') : '';
+        pStrip.innerHTML =
+          '<span>' + (s.position.mode === 'sl' ? '🛡️損切あり' : '💎ガチホ') + ' ' + s.position.leverage + 'x (平均¥' + Math.round(s.position.avgPrice).toLocaleString() + ')' + mInfo + '</span>' +
+          '<b style="color:' + col + ';">' + fmtSigned(pnl) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)</b>';
+
+        const sellBtn = $('btn-live-sell');
+        const sellPnl = $('btn-sell-pnl');
+        if (sellBtn) sellBtn.className = 'trade-btn btn-sell' + (pnl < 0 ? ' loss' : '');
+        if (sellPnl) sellPnl.textContent = fmtSigned(pnl);
+      }
+    }
+  }
+
+  /* =========================================================
+     11. 予定表モーダル & ランク表モーダル
+     ========================================================= */
+  function renderScheduleModal() {
+    const box = $('sched-content');
+    if (!box) return;
+    const nowPct = ((state.day / TOTAL_DAYS) * 100).toFixed(1);
+
+    if (state.schedTab === 'stocks') {
+      let html = '';
+      // 全体金利発表カード
+      const macroDots = MACRO_DAYS.map(function (d) {
+        const res = state.macroResults[d];
+        const cls = res ? (res.pct >= 0 ? 'done-up' : 'done-dn') : 'macro';
+        return '<span class="tl-dot ' + cls + '" style="left:' + ((d / TOTAL_DAYS) * 100).toFixed(1) + '%;"></span>';
+      }).join('');
+      const macroChips = MACRO_DAYS.map(function (d, i) {
+        const res = state.macroResults[d];
+        const diff = d - state.day;
+        if (res) return '<span class="s-chip ' + (res.pct >= 0 ? 'ok' : 'ng') + '">第' + (i + 1) + '回 ' + res.label + '</span>';
+        if (diff <= 10) return '<span class="s-chip soon">🔥 第' + (i + 1) + '回 あと' + diff + '日</span>';
+        return '<span class="s-chip">第' + (i + 1) + '回 ' + dayToDateStr(d) + '</span>';
+      }).join('');
+
+      html += '<div class="sched-card"><div class="sched-card-hdr"><span>🏦 全体相場（金利発表）</span><span style="color:#818cf8;">年4回</span></div>' +
+        '<div class="tl-bar"><div class="tl-now" style="left:' + nowPct + '%;"></div>' + macroDots + '</div>' +
+        '<div class="sched-chips">' + macroChips + '</div></div>';
+
+      // 各銘柄カード
+      state.stocks.forEach(function (s, idx) {
+        const dots = s.earnDays.map(function (d) {
+          const res = s.earnResults[d];
+          const cls = res ? (res.good ? 'done-up' : 'done-dn') : '';
+          return '<span class="tl-dot ' + cls + '" style="left:' + ((d / TOTAL_DAYS) * 100).toFixed(1) + '%;"></span>';
+        }).join('');
+        const chips = s.earnDays.length === 0
+          ? '<span class="s-chip soon">⚡ 特別上場銘柄（決算なし）</span>'
+          : s.earnDays.map(function (d, q) {
+              const res = s.earnResults[d];
+              const diff = d - state.day;
+              if (res) return '<span class="s-chip ' + (res.good ? 'ok' : 'ng') + '">Q' + (q + 1) + (res.good ? ' ✅好決算' : ' ❌悪決算') + '</span>';
+              if (diff <= 10) return '<span class="s-chip soon">🔥 Q' + (q + 1) + ' あと' + diff + '日</span>';
+              return '<span class="s-chip">Q' + (q + 1) + ' ' + dayToDateStr(d) + '</span>';
+            }).join('');
+
+        html += '<div class="sched-card" data-jump-idx="' + idx + '">' +
+          '<div class="sched-card-hdr"><span>' + s.name + ' <small style="color:var(--text-sub);">' + s.theme + '</small></span><span style="color:var(--cyan);">チャートへ ▶</span></div>' +
+          '<div class="tl-bar"><div class="tl-now" style="left:' + nowPct + '%;"></div>' + dots + '</div>' +
+          '<div class="sched-chips">' + chips + '</div></div>';
+      });
+      box.innerHTML = html;
+
+      box.querySelectorAll('[data-jump-idx]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          const idx = Number(el.getAttribute('data-jump-idx'));
+          if (Number.isFinite(idx) && state.stocks[idx]) {
+            state.selectedIdx = idx;
+            closeModal('sched-modal');
+            updateTabActive();
+            renderButtons();
+            updateUI();
+            drawChart();
+          }
+        });
+      });
+    } else {
+      // 年間タイムライン
+      const items = [];
+      MACRO_DAYS.forEach(function (d, i) {
+        items.push({ day: d, title: '🏦 第' + (i + 1) + '回 金利発表' });
+      });
+      state.stocks.forEach(function (s) {
+        s.earnDays.forEach(function (d, q) {
+          const res = s.earnResults[d];
+          const suffix = res ? (res.good ? '（✅好決算）' : '（❌悪決算）') : '';
+          items.push({ day: d, title: '📊 ' + s.name + ' Q' + (q + 1) + '決算' + suffix });
+        });
+      });
+      state.eventHistory.forEach(function (ev) {
+        if (ev.type === 'shock' || ev.type === 'rare' || ev.type === 'surprise') {
+          items.push({ day: ev.day, title: ev.title });
+        }
+      });
+      items.sort(function (a, b) { return a.day - b.day; });
+
+      let html = '';
+      let dividerAdded = false;
+      items.forEach(function (it) {
+        if (!dividerAdded && it.day >= state.day) {
+          html += '<div class="tl-divider">▼ 現在地：' + dayToDateStr(state.day) + ' ▼</div>';
+          dividerAdded = true;
+        }
+        html += '<div class="tl-row" style="opacity:' + (it.day < state.day ? '0.6' : '1') + ';"><span class="tl-day">' + dayToDateStr(it.day) + '</span><span>' + it.title + '</span></div>';
+      });
+      if (!dividerAdded) html += '<div class="tl-divider">▼ 現在地：' + dayToDateStr(state.day) + ' ▼</div>';
+      box.innerHTML = html;
+    }
+  }
+
+  function renderRankModal() {
+    const ladder = $('rank-modal-ladder');
+    const curRank = evaluateRank(getTotalAsset(), false);
+    if (ladder) {
+      ladder.innerHTML = RANK_TIERS.map(function (t) {
+        return '<div class="ladder-row' + (t.id === curRank.tier ? ' current' : '') + '">' +
+          '<b style="color:' + t.color + ';">' + t.name + '</b>' +
+          '<span style="color:var(--text-sub);">' + t.bracket + '</span>' +
+          '<b style="color:#fff;">' + t.req + '</b>' +
+          '</div>';
+      }).join('');
+    }
+    showZeusPreview(100);
+  }
+
+  function showZeusPreview(zNo) {
+    document.querySelectorAll('#zeus-preview-btns .preview-btn').forEach(function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-zno')) === zNo);
+    });
+    const mockAsset = zNo === 1 ? 1580000000 : (zNo === 5 ? 850000000 : (zNo === 30 ? 380000000 : 105000000));
+    const info = { tier: 'ZEUS', jp: '億り人', color: '#fde047', rank: zNo, zeusNo: zNo, fullName: '⚡ ZEUS No.' + zNo, topPct: (zNo / 1000).toFixed(2) };
+    renderHeroStage($('zeus-preview-stage'), info, mockAsset);
+    if (zNo === 1) triggerFlash('zeus-flash');
+  }
+
+  /* =========================================================
+     12. ゲーム終了・リザルト画面
+     ========================================================= */
+  function finishGame(isBankrupt) {
+    state.running = false;
+    state.pausedByModal = true;
+
+    // 保有ポジションをすべて現在値で強制精算
+    for (let i = 0; i < state.stocks.length; i++) {
+      if (state.stocks[i].position) {
+        const p = state.stocks[i].position;
+        const pnl = getPosPnl(state.stocks[i]);
+        state.cash += p.margin + pnl;
+        const b = p.mode === 'sl' ? state.stats.sl : state.stats.hold;
+        b.pnl += pnl;
+        if (pnl >= 0) { b.wins++; state.stats.grossProfit += pnl; }
+        else { b.losses++; state.stats.grossLoss += Math.abs(pnl); }
+        state.stocks[i].position = null;
+      }
+    }
+
+    const finalAsset = Math.max(0, Math.round(getTotalAsset()));
+    const retPct = ((finalAsset - INITIAL_CASH) / INITIAL_CASH) * 100;
+    const rankInfo = evaluateRank(finalAsset, isBankrupt);
+
+    // ベスト記録保存
+    const save = safeLoadSave();
+    if (finalAsset > save.bestAsset) {
+      save.bestAsset = finalAsset;
+      save.bestRankName = rankInfo.shortLabel;
+      safeWriteSave(save);
+    }
+
+    const titleEl = $('res-title');
+    if (titleEl) titleEl.textContent = isBankrupt ? '💀 強制退場（ゲームオーバー）' : '🏁 1年間トレード終了！';
+
+    renderHeroStage($('res-hero-stage'), rankInfo, finalAsset);
+    if (rankInfo.tier === 'ZEUS') triggerFlash('zeus-flash');
+
+    const edgeRate = state.stats.sl.entries > 0 ? Math.round((state.stats.sl.edgeEntries / state.stats.sl.entries) * 100) : 0;
+    const pf = state.stats.grossLoss > 0
+      ? (state.stats.grossProfit / state.stats.grossLoss).toFixed(2)
+      : (state.stats.grossProfit > 0 ? '∞' : '0.00');
+
+    const statsEl = $('res-stats');
+    if (statsEl) {
+      statsEl.innerHTML =
+        '<div class="stat-card"><div class="s-k">✨ 期待値エントリー率</div><div class="s-v" style="color:#38bdf8;">' + edgeRate + '% (' + state.stats.sl.edgeEntries + '/' + state.stats.sl.entries + ')</div></div>' +
+        '<div class="stat-card"><div class="s-k">📐 プロフィットファクター</div><div class="s-v" style="color:#fde047;">PF ' + pf + '</div></div>' +
+        '<div class="stat-card"><div class="s-k">🛡️ 損切あり損益</div><div class="s-v" style="color:' + (state.stats.sl.pnl >= 0 ? '#10b981' : '#ef4444') + ';">' + fmtSigned(state.stats.sl.pnl) + '</div></div>' +
+        '<div class="stat-card"><div class="s-k">💎 握力ガチホ損益</div><div class="s-v" style="color:' + (state.stats.hold.pnl >= 0 ? '#10b981' : '#ef4444') + ';">' + fmtSigned(state.stats.hold.pnl) + '</div></div>';
+    }
+
+    // ミニリーダーボード
+    const lbEl = $('res-lb');
+    if (lbEl) {
+      const r = rankInfo.rank;
+      const rows = [];
+      if (r > 1) rows.push({ rk: r - 1, name: 'Trader_' + ((r * 37) % 899 + 100), val: Math.round(finalAsset * 1.04 + 15000), me: false });
+      rows.push({ rk: r, name: 'あなた（YOU）', val: finalAsset, me: true });
+      if (r < 100000) rows.push({ rk: r + 1, name: 'Investor_' + ((r * 53) % 899 + 100), val: Math.max(0, Math.round(finalAsset * 0.96 - 10000)), me: false });
+      lbEl.innerHTML = rows.map(function (row) {
+        return '<div class="lb-row' + (row.me ? ' me' : '') + '"><span>#' + row.rk.toLocaleString() + ' ' + row.name + '</span><span>' + fmtYenCompact(row.val) + '</span></div>';
+      }).join('');
+    }
+
+    const shareBtn = $('btn-share-x');
+    if (shareBtn) {
+      shareBtn.onclick = function () {
+        const okuri = finalAsset >= 100000000 ? '🎉 億り人(ZEUS)達成！ ' : '';
+        const rareMsg = state.mythicCaught ? '\n🌌 神話級・百倍株を掴みました！' : (state.rareBigWin ? '\n👑 テンバガー株で大勝！' : '');
+        const text = '【⚡ MARKET OLYMPUS】\n' + okuri + '結果: ' + rankInfo.fullName + '\n順位: 全100,000人中 ' + rankInfo.rank.toLocaleString() + '位 (上位' + rankInfo.topPct + '%)\n最終資産: ' + fmtYenCompact(finalAsset) + ' (' + (retPct >= 0 ? '+' : '') + retPct.toFixed(1) + '%)' + rareMsg + '\n期待値率: ' + edgeRate + '% / PF: ' + pf + '\n#MARKET_OLYMPUS #株トレードゲーム';
+        window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(window.location.href), '_blank');
+      };
+    }
+
+    const resModal = $('result-modal');
+    if (resModal) resModal.classList.add('open');
+  }
+
+  /* =========================================================
+     13. ゲーム開始・モーダル制御・メインループ
+     ========================================================= */
+  function openModal(id) {
+    state.pausedByModal = true;
+    const el = $(id);
+    if (el) el.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = $(id);
+    if (el) el.classList.remove('open');
+    state.pausedByModal = false;
+    state.lastTs = performance.now();
+  }
+
+  function startNewGame() {
+    state.running = true;
+    state.pausedByModal = false;
+    state.day = 1;
+    state.tickInDay = 0;
+    state.cash = INITIAL_CASH;
+    state.selectedIdx = 0;
+    state.rareSpawned = false;
+    state.rareBigWin = false;
+    state.mythicCaught = false;
+    state.shockActiveDays = 0;
+    state.macroResults = {};
+    state.eventHistory = [];
+    state.marginCallStock = null;
+    state.bankruptByMargin = false;
+    state.stats = {
+      sl: { pnl: 0, wins: 0, losses: 0, entries: 0, edgeEntries: 0 },
+      hold: { pnl: 0, wins: 0, losses: 0, nanpinCount: 0 },
+      grossProfit: 0,
+      grossLoss: 0,
+      marginCallCount: 0
+    };
+
+    // 激レア抽選（10%神話級・百倍株 / 25%テンバガー候補）
+    const roll = Math.random();
+    if (roll < 0.10) {
+      state.rareType = 'mythic';
+      state.rareScheduledDay = 25 + Math.floor(Math.random() * 85);
+    } else if (roll < 0.35) {
+      state.rareType = 'tenbagger';
+      state.rareScheduledDay = 35 + Math.floor(Math.random() * 95);
+    } else {
+      state.rareType = 'none';
+      state.rareScheduledDay = -1;
+    }
+
+    // 〇〇ショック抽選
+    state.shockDaysSchedule = [];
+    if (Math.random() < 0.60) state.shockDaysSchedule.push(45 + Math.floor(Math.random() * 95));
+    if (Math.random() < 0.22) state.shockDaysSchedule.push(155 + Math.floor(Math.random() * 65));
+
+    state.stocks = BASE_STOCKS.map(function (c) { return createStock(c, 'none'); });
+    state.lastTs = performance.now();
+    state.accum = 0;
+
+    ['start-modal', 'result-modal', 'margin-modal', 'sched-modal', 'rank-modal'].forEach(function (id) {
+      const m = $(id);
+      if (m) m.classList.remove('open');
+    });
+
+    setNews('MARKET', '', '', '1年間（240営業日）スタート！テクニカルサインと予定表を活用してZEUS(¥1億)を目指せ！');
+    buildTabs();
+    renderButtons();
+    updateUI();
+    drawChart();
+  }
+
+  function gameLoop(ts) {
+    if (state.running && !state.pausedByModal && state.speed > 0) {
+      const dt = Math.min(250, ts - (state.lastTs || ts));
+      state.accum += dt;
+      const tickMs = (SPEED_MS[state.speed] || 1000) / TICKS_PER_DAY;
+      if (state.accum >= tickMs) {
+        state.accum -= tickMs;
+        stepIntradayTick();
+        state.tickInDay++;
+        if (state.tickInDay >= TICKS_PER_DAY) {
+          state.tickInDay = 0;
+          advanceNewDay();
+        }
+        updateUI();
+        drawChart();
+      }
+    }
+    state.lastTs = ts;
+    window.requestAnimationFrame(gameLoop);
+  }
+
+  /* =========================================================
+     14. 初期化・イベントバインド（DOMContentLoaded）
+     ========================================================= */
+  document.addEventListener('DOMContentLoaded', function () {
+    // 初期セーブ反映
+    const save = safeLoadSave();
+    const ba = $('start-best-asset');
+    const br = $('start-best-rank');
+    const rc = $('start-rare-cnt');
+    if (ba) ba.textContent = fmtYenCompact(save.bestAsset);
+    if (br) br.textContent = save.bestRankName;
+    if (rc) rc.textContent = save.rareFound + ' 回';
+
+    // 初期プレビュー用銘柄生成
+    state.stocks = BASE_STOCKS.map(function (c) { return createStock(c, 'none'); });
+    buildTabs();
+    renderButtons();
+    updateUI();
+    drawChart();
+
+    // スタート / リトライ
+    const btnStart = $('btn-start-game');
+    if (btnStart) btnStart.addEventListener('click', startNewGame);
+    const btnRetry = $('btn-retry');
+    if (btnRetry) btnRetry.addEventListener('click', startNewGame);
+
+    // 速度切替
+    document.querySelectorAll('#speed-group .spd-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.speed = Number(b.getAttribute('data-spd')) || 0;
+        document.querySelectorAll('#speed-group .spd-btn').forEach(function (x) {
+          x.classList.toggle('active', x === b);
+        });
+      });
+    });
+
+    // 信用倍率切替
+    document.querySelectorAll('#lev-group .lev-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const lv = Number(b.getAttribute('data-lev')) || 1;
+        state.leverage = lv;
+        document.querySelectorAll('#lev-group .lev-btn').forEach(function (x) {
+          const isAct = x === b;
+          x.classList.toggle('active', isAct);
+          x.classList.toggle('lev-high', isAct && lv >= 3);
+        });
+      });
+    });
+
+    // 予定表モーダル
+    const btnSched = $('btn-open-sched');
+    if (btnSched) btnSched.addEventListener('click', function () {
+      openModal('sched-modal');
+      renderScheduleModal();
+    });
+    const btnCloseSched = $('btn-close-sched');
+    if (btnCloseSched) btnCloseSched.addEventListener('click', function () { closeModal('sched-modal'); });
+
+    const tabStocks = $('sched-tab-stocks');
+    const tabTl = $('sched-tab-timeline');
+    if (tabStocks) tabStocks.addEventListener('click', function () {
+      state.schedTab = 'stocks';
+      tabStocks.classList.add('active');
+      if (tabTl) tabTl.classList.remove('active');
+      renderScheduleModal();
+    });
+    if (tabTl) tabTl.addEventListener('click', function () {
+      state.schedTab = 'timeline';
+      tabTl.classList.add('active');
+      if (tabStocks) tabStocks.classList.remove('active');
+      renderScheduleModal();
+    });
+
+    // ランク表モーダル
+    const btnRank = $('btn-open-rank');
+    if (btnRank) btnRank.addEventListener('click', function () {
+      openModal('rank-modal');
+      renderRankModal();
+    });
+    const btnCloseRank = $('btn-close-rank');
+    if (btnCloseRank) btnCloseRank.addEventListener('click', function () { closeModal('rank-modal'); });
+
+    document.querySelectorAll('#zeus-preview-btns .preview-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        showZeusPreview(Number(b.getAttribute('data-zno')) || 100);
+      });
+    });
+
+    // 追証モーダルボタン
+    const btnPay = $('btn-margin-pay');
+    if (btnPay) btnPay.addEventListener('click', function () {
+      const s = state.marginCallStock;
+      const needed = Number(btnPay.dataset.needed) || 0;
+      if (s && s.position && state.cash >= needed) {
+        state.cash -= needed;
+        s.position.margin += needed;
+        spawnFloat('💴 追証入金完了！', '#38bdf8');
+      }
+      state.marginCallStock = null;
+      closeModal('margin-modal');
+      updateUI();
+      drawChart();
+    });
+
+    const btnCut = $('btn-margin-cut');
+    if (btnCut) btnCut.addEventListener('click', function () {
+      const s = state.marginCallStock;
+      state.marginCallStock = null;
+      closeModal('margin-modal');
+      if (s && s.position) closePosition(s, '🚨 追証により強制決済');
+      if (getTotalAsset() <= 0) {
+        state.bankruptByMargin = true;
+        finishGame(true);
+      }
+    });
+
+    // リサイズ対応
+    window.addEventListener('resize', drawChart);
+    window.requestAnimationFrame(gameLoop);
+  });
+})();
+</script>
+</body>
+</html>
